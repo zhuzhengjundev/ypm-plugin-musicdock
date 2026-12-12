@@ -1,8 +1,8 @@
 {
   "id": "zhuzhengjun.musicdock",
   "name": "音乐坞 MusicDock",
-  "version": "0.2.1",
-  "description": "网易云做目录，音频直链走 GD 音乐台与酷我，搜索额外合并 5sing、Audius、ccMixter、Jamendo 与维基共享资源。完全免登录。",
+  "version": "0.2.2",
+  "description": "网易云做目录，音频走 GD 音乐台与酷我双线路并自动互换兜底，搜索额外合并 5sing、Audius、ccMixter、Jamendo。完全免登录。",
   "author": { "name": "zhuzhengjundev" },
   "repository": "https://github.com/zhuzhengjundev/ypm-plugin-musicdock",
   "minAppVersion": "3.0.0",
@@ -21,8 +21,7 @@
       "mobileapi.5sing.kugou.com",
       "api.audius.co",
       "ccmixter.org",
-      "www.jamendo.com",
-      "commons.wikimedia.org"
+      "www.jamendo.com"
     ]
   },
   "settings": [
@@ -43,9 +42,8 @@
       "type": "select",
       "help": "这些音源会出现在搜索结果里，与网易云结果合并；网易云和酷我始终启用。",
       "options": [
-        { "value": "", "label": "全部启用（不含维基）" },
+        { "value": "", "label": "全部启用" },
         { "value": "cn", "label": "仅 5sing（国内可直连）" },
-        { "value": "with-wiki", "label": "全部 + 维基共享资源" },
         { "value": "off", "label": "关闭，只用网易云 + 酷我" }
       ]
     },

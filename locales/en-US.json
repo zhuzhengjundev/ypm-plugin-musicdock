@@ -1,6 +1,6 @@
 {
   "音乐坞 MusicDock": "MusicDock",
-  "网易云做目录，音频直链走 GD 音乐台与酷我，搜索额外合并 5sing、Audius、ccMixter、Jamendo 与维基共享资源。完全免登录。": "NetEase for the catalog, audio resolved through the GDStudio mirror and Kuwo, with 5sing, Audius, ccMixter, Jamendo and Wikimedia Commons merged into search. No sign-in at all.",
+  "网易云做目录，音频走 GD 音乐台与酷我双线路并自动互换兜底，搜索额外合并 5sing、Audius、ccMixter、Jamendo。完全免登录。": "NetEase for the catalog; audio runs over the GDStudio mirror and two Kuwo routes with automatic cross-fallback, and search also merges 5sing, Audius, ccMixter and Jamendo. No sign-in at all.",
   "音质偏好": "Quality",
   "跟随播放器": "Follow the player",
   "无损（有 FLAC 才用）": "Lossless (only when FLAC exists)",
@@ -8,9 +8,8 @@
   "标准 128K": "Standard, 128 kbps",
   "额外音源": "Extra sources",
   "这些音源会出现在搜索结果里，与网易云结果合并；网易云和酷我始终启用。": "These sources appear in track search alongside NetEase. NetEase and Kuwo are always on.",
-  "全部启用（不含维基）": "All of them (without Wikimedia)",
+  "全部启用": "All of them",
   "仅 5sing（国内可直连）": "Only 5sing (reachable in mainland China)",
-  "全部 + 维基共享资源": "All of them plus Wikimedia Commons",
   "关闭，只用网易云 + 酷我": "Off, NetEase and Kuwo only",
   "推荐歌单": "Recommended playlists",
   "新歌速递": "New songs",

@@ -3,8 +3,9 @@
 // Catalog: NetEase Cloud Music's anonymous endpoints (home, search, album,
 // artist, playlist, lyrics). Audio: GDStudio's public mirror for NetEase ids and
 // two Kuwo routes for Kuwo ids, each candidate verified before playback. Track
-// search additionally merges Kuwo, 5sing, Audius, ccMixter, Jamendo and
-// Wikimedia Commons, and each of those plays from itself.
+// Track search additionally merges Kuwo, 5sing, Audius, ccMixter and Jamendo,
+// and each of those plays from itself. When the mirror is unreachable, a
+// NetEase track is looked up on Kuwo by title and played from there.
 //
 // Every id carries its source ("ne:347230", "kw:51685512", "cc:71572"…), which
 // is all stream() and lyrics() need to route the call. Local playlists and
@@ -22,7 +23,6 @@ const EXTRA_SEARCH = {
   audius: extra.searchAudius,
   ccmixter: extra.searchCCMixter,
   jamendo: extra.searchJamendo,
-  wikimedia: extra.searchWikimedia,
 };
 
 /** Which extra sources the user allowed in Settings → this plugin. */
@@ -30,10 +30,7 @@ function enabledExtras() {
   const pref = host.setting('extra');
   if (pref === 'off') return [];
   if (pref === 'cn') return ['5sing'];
-  // Wikimedia Commons is unreachable from mainland China and costs a full
-  // deadline to time out, so it is opt-in only.
-  if (pref === 'with-wiki') return ['5sing', 'audius', 'ccmixter', 'jamendo', 'wikimedia'];
-  return ['5sing', 'audius', 'ccmixter', 'jamendo'];
+  return Object.keys(EXTRA_SEARCH);
 }
 
 const QUALITIES = ['standard', 'high', 'lossless'];
@@ -66,6 +63,11 @@ function bounded(promise, ms) {
 
 export async function home() {
   const browse = await ne.home();
+  // Cache the tracks shown on the home page so the Kuwo fallback can find them
+  // by title when the mirror is unreachable.
+  for (const section of browse.sections) {
+    if (section.tracks) store.indexTracks(section.tracks);
+  }
   return {
     sections: browse.sections.map((section) => ({
       ...section,
@@ -147,14 +149,52 @@ export const liked = ({ offset = 0 }) => store.likedPage(offset);
 export const isLiked = ({ ids }) => store.isLiked(ids);
 export const like = ({ id, on }) => store.setLiked(id, on);
 
+/**
+ * The NetEase catalog can outlive the NetEase audio route: when the GDStudio
+ * mirror is unreachable (common on mobile networks), look the same song up on
+ * Kuwo with the title and artist we already cached, and play it from there.
+ */
+function loose(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/[（(\[【].*?[）)\]】]/g, '')
+    .replace(/[^\u4e00-\u9fffa-z0-9]+/g, '');
+}
+
+async function sameSongFromKuwo(track, quality) {
+  if (!track?.name) return null;
+  const query = [track.name, track.artists?.[0]?.name].filter(Boolean).join(' ').trim();
+  if (!query) return null;
+  const list = await bounded(kw.search(query, 6), 6000).catch(() => []);
+  const want = loose(track.name);
+  if (!want) return null;
+  for (const candidate of list) {
+    const got = loose(candidate.name);
+    if (!got || !(got.includes(want) || want.includes(got))) continue;
+    try {
+      return await streamKuwo(candidate.id.slice(3), quality);
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return null;
+}
+
 // ───────────── Playback ─────────────
 
 export async function stream({ id, quality }) {
   const [scheme, rest] = split(id);
   const q = qualityOf(quality);
   switch (scheme) {
-    case 'ne':
-      return streamNetease(rest, q);
+    case 'ne': {
+      try {
+        return await streamNetease(rest, q);
+      } catch (e) {
+        const fallback = await sameSongFromKuwo(store.trackById(id), q);
+        if (fallback) return fallback;
+        throw e;
+      }
+    }
     case 'kw':
       return streamKuwo(rest, q);
     case '5s':
@@ -165,8 +205,6 @@ export async function stream({ id, quality }) {
       return extra.streamCCMixter(id, q);
     case 'jm':
       return extra.streamJamendo(id);
-    case 'wm':
-      return extra.streamWikimedia(id);
     default:
       throw unavailable('未知音源');
   }
@@ -190,7 +228,7 @@ export async function lyrics({ id }) {
 
 // Fixed samples so "no playable source on this track" never looks like a broken
 // endpoint. Both were verified by hand against the live services.
-const SAMPLES = { '网易云': 'ne:347230', '酷我': 'kw:51685512' };
+const SAMPLES = { 'GD 音乐台（网易云音频）': 'ne:347230', '酷我': 'kw:51685512' };
 
 export async function testConnection({ settings } = {}) {
   const quality = settings?.quality || 'high';
@@ -201,8 +239,8 @@ export async function testConnection({ settings } = {}) {
     try {
       await stream({ id, quality });
       results.push(`${label} ✓`);
-    } catch {
-      results.push(`${label} ✗`);
+    } catch (e) {
+      results.push(`${label} ✗ ${String(e?.message || '').slice(0, 40)}`);
     }
   }
   const extras = enabledExtras();

@@ -4,7 +4,7 @@ English | [简体中文](README.md)
 
 A community plugin for [YesPlayMusic](https://github.com/qier222/YesPlayMusic) 3.0.0 or newer. Not an official plugin.
 
-NetEase Cloud Music provides the catalog (home, search, albums, artists, playlists, lyrics) through its anonymous endpoints, so no account or sign-in is needed. Audio links come from the GDStudio public mirror and two independent Kuwo routes, and every candidate is checked with a small HTTP probe before it reaches the player. Track search also merges five CC-licensed and independent catalogs, each of which plays from its own service.
+NetEase Cloud Music provides the catalog (home, search, albums, artists, playlists, lyrics) through its anonymous endpoints, so no account or sign-in is needed. Audio links come from the GDStudio public mirror and two independent Kuwo routes, and every candidate is checked with a small HTTP probe before it reaches the player; when the mirror is unreachable, the same song is looked up on Kuwo instead. Track search also merges four CC-licensed and independent catalogs, each of which plays from its own service.
 
 ## Sources
 
@@ -16,7 +16,6 @@ NetEase Cloud Music provides the catalog (home, search, albums, artists, playlis
 | Audius | search | ✅ | — |
 | ccMixter | search | ✅ | — |
 | Jamendo | search | ✅ | — |
-| Wikimedia Commons | search | ✅ | — |
 
 ## Install
 
@@ -44,8 +43,8 @@ https://github.com/zhuzhengjundev/ypm-plugin-musicdock
 
 ## Notes
 
-- NetEase's own playback endpoints no longer return a URL to anonymous clients, so NetEase audio depends on the GDStudio mirror. If the mirror is down, NetEase tracks become unplayable until it recovers; Kuwo ids keep working.
-- Wikimedia Commons is usually unreachable from mainland China; requests to it fail quietly.
+- NetEase's own playback endpoints no longer return a URL to anonymous clients, so NetEase audio depends on the GDStudio mirror. When the mirror is unreachable, the cached title and artist are looked up on Kuwo and played from there.
+- On some mobile networks the mirror is unreachable entirely; NetEase tracks then play from the Kuwo fallback, at Kuwo's quality.
 - ccMixter returns two results at most, because its response headers exceed the header budget when more are requested.
 - The Kuwo Bodian route cannot verify the returned track id, so in rare cases it may return a preview clip.
 - This plugin only resolves and plays links that the public services already expose. It does not download, store or redistribute audio.
