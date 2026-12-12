@@ -14,7 +14,7 @@ import * as ne from './lib/netease.js';
 import * as kw from './lib/kuwo.js';
 import * as extra from './lib/extra.js';
 import * as store from './lib/store.js';
-import { streamNetease, streamKuwo } from './lib/gateway.js';
+import { streamNetease, streamKuwo, resetRoutes } from './lib/gateway.js';
 import { unavailable } from './lib/http.js';
 
 const EXTRA_SEARCH = {
@@ -30,7 +30,10 @@ function enabledExtras() {
   const pref = host.setting('extra');
   if (pref === 'off') return [];
   if (pref === 'cn') return ['5sing'];
-  return Object.keys(EXTRA_SEARCH);
+  // Wikimedia Commons is unreachable from mainland China and costs a full
+  // deadline to time out, so it is opt-in only.
+  if (pref === 'with-wiki') return ['5sing', 'audius', 'ccmixter', 'jamendo', 'wikimedia'];
+  return ['5sing', 'audius', 'ccmixter', 'jamendo'];
 }
 
 const QUALITIES = ['standard', 'high', 'lossless'];
@@ -45,6 +48,18 @@ function qualityOf(requested) {
 function split(id) {
   const at = String(id).indexOf(':');
   return at < 0 ? [String(id), ''] : [String(id).slice(0, at), String(id).slice(at + 1)];
+}
+
+/**
+ * Caps how long an optional source may hold up the search page. A host that
+ * cannot reach a service usually hangs on connect instead of failing, and
+ * `AbortSignal` is not honoured everywhere.
+ */
+function bounded(promise, ms) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
+  ]);
 }
 
 // ───────────── Discovery ─────────────
@@ -81,8 +96,8 @@ export async function search({ query, kind = 'tracks', offset = 0 }) {
 
   const names = enabledExtras();
   const [kuwo, ...others] = await Promise.all([
-    kw.search(text, 8).catch(() => []),
-    ...names.map((name) => EXTRA_SEARCH[name](text, 6).catch(() => [])),
+    bounded(kw.search(text, 8), 5000).catch(() => []),
+    ...names.map((name) => bounded(EXTRA_SEARCH[name](text, 6), 5000).catch(() => [])),
   ]);
   const tracks = [...main.tracks, ...kuwo, ...others.flat()];
   store.indexTracks(tracks);
@@ -180,6 +195,8 @@ const SAMPLES = { '网易云': 'ne:347230', '酷我': 'kw:51685512' };
 export async function testConnection({ settings } = {}) {
   const quality = settings?.quality || 'high';
   const results = [];
+  // The self-test doubles as a reset, so a route stuck in cool-down recovers.
+  resetRoutes();
   for (const [label, id] of Object.entries(SAMPLES)) {
     try {
       await stream({ id, quality });
