@@ -1,53 +1,55 @@
-# MusicDock for YesPlayMusic
+# MusicDock 音乐坞
 
-A community plugin for [YesPlayMusic](https://github.com/qier222/YesPlayMusic) 3.0.0 or newer. Not an official plugin.
+简体中文 | [English](README.en.md)
 
-NetEase Cloud Music provides the catalog (home, search, albums, artists, playlists, lyrics) through its anonymous endpoints, so no account or sign-in is needed. Audio links come from the GDStudio public mirror and two independent Kuwo routes, and every candidate is checked with a small HTTP probe before it reaches the player. Track search also merges five CC-licensed and independent catalogs, each of which plays from its own service.
+面向 [YesPlayMusic](https://github.com/qier222/YesPlayMusic) 3.0.0 及以上的社区插件，非官方插件。
 
-## Sources
+目录（首页、搜索、专辑、艺人、歌单、歌词）来自网易云音乐匿名接口，不需要登录。音频直链来自 GD 音乐台公开镜像和酷我两条独立线路，每条链接在交给播放器前都会先探测一次。歌曲搜索还会合并五个独立/CC 授权音源，各自直接播放。
 
-| Source | Catalog | Audio | Lyrics |
+## 音源
+
+| 音源 | 目录 | 音频 | 歌词 |
 | --- | --- | --- | --- |
-| NetEase Cloud Music | home, search, album, artist, playlist | via GDStudio mirror (FLAC / 320 / 128) | original + translation |
-| Kuwo | search | mobile endpoint, then Bodian | ✅ |
-| 5sing | search | ✅ | ✅ |
-| Audius | search | ✅ | — |
-| ccMixter | search | ✅ | — |
-| Jamendo | search | ✅ | — |
-| Wikimedia Commons | search | ✅ | — |
+| 网易云音乐 | 首页、搜索、专辑、艺人、歌单 | 经 GD 音乐台镜像（FLAC / 320 / 128） | 原文 + 翻译 |
+| 酷我 | 搜索 | 移动端接口，失败转 Bodian | ✅ |
+| 5sing | 搜索 | ✅ | ✅ |
+| Audius | 搜索 | ✅ | — |
+| ccMixter | 搜索 | ✅ | — |
+| Jamendo | 搜索 | ✅ | — |
+| 维基共享资源 | 搜索 | ✅ | — |
 
-## Install
+## 安装
 
-Paste the repository link into Settings → Plugins → Install, or download this folder and use Install from folder:
+在 设置 → 插件 → 安装 里粘贴仓库地址，或下载本目录后用「从本地文件夹安装」：
 
 ```
 https://github.com/zhuzhengjundev/ypm-plugin-musicdock
 ```
 
-## Settings
+## 设置
 
-- **Quality** — follow the player, lossless, 320 kbps or 128 kbps.
-- **Extra sources** — all of them, 5sing only (the only one reachable from mainland China without a proxy), or off.
-- **Skip pre-playback check** — troubleshooting only; leaves expired links unchecked.
+- **音质偏好**：跟随播放器 / 无损 / 320K / 128K。
+- **额外音源**：全部启用 / 仅 5sing（国内无需代理）/ 关闭。
+- **跳过播放前探测**：仅排障用，开启后不再校验直链。
 
-## What it does in the background
+## 后台做了什么
 
-- Each direct link is probed with `HEAD`, falling back to a one-byte `Range` GET, so expired signatures and error pages never reach the player.
-- A per-route circuit breaker cools down for 30 seconds, 2 minutes and then 10 minutes after repeated failures. Link results are cached for 5 minutes, total misses for 45 seconds.
-- Local playlists and Liked Songs are stored by the app; playback still resolves through the source, so a saved track is only playable while its source can still serve it.
+- 每条直链先 `HEAD` 探测，被拒绝时用 1 字节 `Range` GET 复验，过期签名和错误页不会交给播放器。
+- 每条音频线路独立熔断：连续失败后冷却 30 秒、2 分钟、10 分钟；直链缓存 5 分钟，全源失败缓存 45 秒。
+- 本地歌单和「我喜欢的音乐」存在 App 内，播放时仍走音源，所以保存的歌曲只在音源仍可提供时才可播放。
 
-## Local playlists
+## 本地歌单
 
-`playlists`, `playlist`, `createPlaylist`, `renamePlaylist`, `deletePlaylist`, `addToPlaylist`, `removeFromPlaylist`, `movePlaylistTrack`, plus `liked`, `isLiked` and `like`. Liked Songs is a fixed playlist shown first, as in the app's built-in sources.
+`playlists`、`playlist`、`createPlaylist`、`renamePlaylist`、`deletePlaylist`、`addToPlaylist`、`removeFromPlaylist`、`movePlaylistTrack`，以及 `liked`、`isLiked`、`like`。「我喜欢的音乐」为固定歌单，排在最前。
 
-## Notes
+## 说明
 
-- NetEase's own playback endpoints no longer return a URL to anonymous clients, so NetEase audio depends on the GDStudio mirror. If the mirror is down, NetEase tracks become unplayable until it recovers; Kuwo ids keep working.
-- Wikimedia Commons is usually unreachable from mainland China; requests to it fail quietly.
-- ccMixter returns two results at most, because its response headers exceed the header budget when more are requested.
-- The Kuwo Bodian route cannot verify the returned track id, so in rare cases it may return a preview clip.
-- This plugin only resolves and plays links that the public services already expose. It does not download, store or redistribute audio.
+- 网易云官方播放接口已不再向匿名请求返回地址，因此网易云音频依赖 GD 音乐台镜像；镜像不可用时网易云歌曲无法播放，酷我歌曲不受影响。
+- 维基共享资源在国内通常无法访问，请求会静默失败。
+- ccMixter 最多返回 2 条，因为结果更多时其响应头会超出宿主的头部预算。
+- 酷我 Bodian 线路无法校验返回的曲目 id，极少数情况下可能返回试听片段。
+- 本插件只解析并播放公开服务已提供的链接，不下载、不存储、不转发音频文件。
 
-## License
+## 许可
 
 MIT
